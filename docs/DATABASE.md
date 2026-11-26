@@ -288,6 +288,18 @@ Shared tables use four policies: `methodology_read` (SELECT: firm_id IS NULL or 
 | ageing_reports | RLS | type receivables/payables, period current/prior (**one active per type/period**), FSLI, as_at, buckets jsonb [{label, min_days}], totals |
 | ageing_lines | RLS | party code/name, total_sen, bucket_sen jsonb; **trigger: immutable** |
 
+## 3n. Phase 14 schema (implemented)
+- **reader_pairings** — Excel sign-in requests: `uuid`, `code_challenge` (base64url SHA-256), `user_code`, `status` (pending/approved/denied/consumed, CHECK), `user_id`/`firm_id` (set on approval), `device_label`, `requested_ip`, `expires_at`, `decided_at`, `consumed_at`. Read/written only in system mode by `ReaderAuthService`.
+- **reader_tokens** — `firm_id`, `user_id`, `reader_pairing_id`, `token_hash` (SHA-256, unique), `device_label`, `created_ip`, `last_used_at/ip`, `expires_at`, `revoked_at`, `revoked_reason`.
+- **document_checkouts** — Excel edit locks: `firm_id`, `document_id`, `user_id`, `base_version_id`, `channel`, `checked_out_at`, `expires_at`, `released_at`, `release_reason` (saved/released/expired/forced), `released_by`. Partial unique index: one open checkout per document.
+- All three have RLS (`tenant_isolation`).
+
+## 3o. Phase 15 schema (implemented)
+- **working_papers.status** CHECK now `draft | prepared | reviewed | final_reviewed`; **wp_signoffs.role** CHECK `preparer | reviewer | final_reviewer`.
+- **engagements.signoff_hierarchy** (jsonb, nullable): `{prepare: [...roles], review: [...], final_review: [...]}`; null = firm default (`config/audira.php`).
+- **review_notes.is_return** (boolean): the note created when a paper is returned to its preparer.
+- **coaching_notes** — `firm_id`, `working_paper_id`, `author_id`, `coachee_id` (null = whole team), `body`, `acknowledged_at`, `acknowledged_by`. Trigger `coaching_notes_guard` blocks deletes and edits (only a one-time read acknowledgement may be recorded). RLS.
+
 ## 4. Row-Level Security
 
 RLS is enabled **and forced** on every table with `firm_id`:

@@ -45,6 +45,8 @@ class CompletionTest extends PlanningTestCase
         $this->actingAs($this->ctx['senior'])->put("{$b}/working-papers/{$wp->uuid}", ['title' => $wp->title, 'conclusion' => 'Agreed.']);
         $this->actingAs($this->ctx['senior'])->post("{$b}/working-papers/{$wp->uuid}/signoff", ['role' => 'preparer'])->assertSessionHasNoErrors();
         $this->actingAs($this->ctx['manager'])->post("{$b}/working-papers/{$wp->uuid}/signoff", ['role' => 'reviewer'])->assertSessionHasNoErrors();
+        // Completion needs every paper final reviewed (ADR-055).
+        $this->actingAs($this->ctx['partner'])->post("{$b}/working-papers/{$wp->uuid}/signoff", ['role' => 'final_reviewer'])->assertSessionHasNoErrors();
     }
 
     private function approveCompletion(): EngagementCompletion

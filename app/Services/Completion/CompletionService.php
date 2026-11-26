@@ -138,7 +138,8 @@ class CompletionService
     {
         $c = $e->completion;
         $papers = $e->workingPapers()->get();
-        $unreviewed = $papers->where('status', '!=', WorkingPaperStatus::Reviewed)->count();
+        // Every paper goes through all three sign-off levels before completion (ADR-055).
+        $unreviewed = $papers->where('status', '!=', WorkingPaperStatus::FinalReviewed)->count();
         $notes = ReviewNote::whereIn('working_paper_id', $papers->pluck('id'))->where('status', '!=', ReviewNoteStatus::Cleared->value)->count();
         $procs = $e->procedures()->active()->where('status', '!=', ProcedureStatus::Completed->value)->count();
         $plans = $e->samplingPlans()->whereIn('status', ['pending_approval', 'approved', 'selected'])->count();
@@ -150,7 +151,7 @@ class CompletionService
 
         return [
             'conclusions_approved' => ['ok' => $c?->conclusions_status === SignificanceStatus::Approved, 'detail' => 'Final conclusions approved by the engagement partner'],
-            'working_papers' => ['ok' => $papers->isNotEmpty() && $unreviewed === 0, 'detail' => $unreviewed ? "{$unreviewed} working paper(s) not yet reviewed" : 'All working papers prepared and reviewed'],
+            'working_papers' => ['ok' => $papers->isNotEmpty() && $unreviewed === 0, 'detail' => $unreviewed ? "{$unreviewed} working paper(s) not yet final reviewed" : 'All working papers prepared, reviewed and final reviewed'],
             'review_notes' => ['ok' => $notes === 0, 'detail' => $notes ? "{$notes} review note(s) not cleared" : 'All review notes cleared'],
             'procedures' => ['ok' => $procs === 0, 'detail' => $procs ? "{$procs} procedure(s) not completed" : 'All procedures completed'],
             'programme_grid' => ['ok' => $gridOpen === 0, 'detail' => $gridOpen ? "{$grid['not_done']} programme step(s) not signed as done, {$grid['not_reviewed']} awaiting review" : ($grid['rows'] ? 'Every programme step done and reviewed' : 'No methodology programme steps on this engagement')],

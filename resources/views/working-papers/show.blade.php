@@ -31,6 +31,7 @@
             @include('working-papers.partials.shortcuts')
             @include('working-papers.partials.signoffs')
             @include('working-papers.partials.notes')
+            @include('working-papers.partials.coaching', ['preparerId' => $wp->signoffs->whereNull('invalidated_at')->firstWhere('role', 'preparer')?->user_id ?? $wp->created_by])
             @include('working-papers.partials.evidence')
         </div>
     </div>

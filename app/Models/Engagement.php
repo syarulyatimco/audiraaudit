@@ -28,6 +28,7 @@ class Engagement extends Model
     protected function casts(): array
     {
         return [
+            'signoff_hierarchy' => 'array',
             'engagement_type' => EngagementType::class,
             'reporting_framework' => ReportingFramework::class,
             'status' => EngagementStatus::class,

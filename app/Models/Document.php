@@ -67,6 +67,24 @@ class Document extends Model
         return $this->belongsToMany(WorkingPaper::class, 'working_paper_documents');
     }
 
+    public function checkouts(): HasMany
+    {
+        return $this->hasMany(DocumentCheckout::class)->latest('id');
+    }
+
+    /** The checkout currently holding the edit lock, if any (expired locks do not count). */
+    public function openCheckout(): ?DocumentCheckout
+    {
+        return DocumentCheckout::where('document_id', $this->id)->open()->with('user')->first();
+    }
+
+    public function isWorkbook(): bool
+    {
+        $name = $this->currentVersion?->original_name ?? '';
+
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), config('audira.reader.extensions', ['xlsx']), true);
+    }
+
     public function scopeActive(Builder $q): void
     {
         $q->whereNull('archived_at');

@@ -10,6 +10,15 @@
                         <button type="button" x-data="copyText('[[doc:{{ $document->uuid }}]]')" @click="copy()" class="btn-secondary btn-sm" title="Copy a shortcut to paste into a programme WP ref or a working paper"><span x-show="! copied">Copy as link</span><span x-show="copied" x-cloak>Copied</span></button>
                     </div></div>
                 @if ($document->description)<p class="card-body whitespace-pre-line text-sm text-ink-700">{{ $document->description }}</p>@endif
+                @if ($checkout)
+                    <div class="card-body flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 bg-amber-50 text-sm">
+                        <span class="text-amber-900"><strong>{{ $checkout->user?->name }}</strong> is editing this workbook in Excel (since {{ local_time($checkout->checked_out_at) }}; lock ends {{ local_time($checkout->expires_at) }}). New versions can't be uploaded until they save or release it.</span>
+                        @if ($checkout->user_id === auth()->id() || $canReleaseCheckout)
+                            <form method="POST" action="{{ route('documents.checkout.release', [$engagement, $document]) }}" onsubmit="return confirm('Release the Excel edit lock? Unsaved changes in that Excel window will not be uploadable.')">@csrf @method('DELETE')
+                                <button class="btn-secondary btn-sm">Release lock</button></form>
+                        @endif
+                    </div>
+                @endif
             </div>
             <div class="card overflow-x-auto">
                 <div class="card-header"><h2 class="card-title">Version history</h2><span class="text-xs text-ink-500">Versions are immutable and never deleted</span></div>

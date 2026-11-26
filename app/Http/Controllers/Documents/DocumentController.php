@@ -71,7 +71,18 @@ class DocumentController extends Controller
             'document' => $document,
             'canUpload' => $this->canUpload($request, $engagement) && ! $document->archived_at,
             'canArchive' => ! $engagement->status->isLocked() && ! $document->archived_at && Permissions::allowsOnEngagement($request->user(), $engagement, 'engagement.archive_documents'),
+            'checkout' => $document->openCheckout(),
+            'canReleaseCheckout' => ! $engagement->status->isLocked() && Permissions::allowsOnEngagement($request->user(), $engagement, 'engagement.release_checkouts'),
         ]);
+    }
+
+    /** End an Excel edit lock from the browser (holder, or partner/manager — ADR-054). */
+    public function releaseCheckout(Request $request, Engagement $engagement, Document $document, \App\Services\Reader\DocumentCheckoutService $checkouts): RedirectResponse
+    {
+        Gate::authorize('view', $engagement);
+        $checkouts->release($document, $request->user());
+
+        return back()->with('status', 'Excel edit lock released. Unsaved changes in that Excel window can no longer be uploaded.');
     }
 
     public function addVersion(Request $request, Engagement $engagement, Document $document): RedirectResponse

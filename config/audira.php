@@ -60,8 +60,12 @@ return [
         'engagement.prepare_working_papers' => ['engagement_partner', 'manager', 'senior', 'staff'],
         'engagement.review_working_papers' => ['engagement_partner', 'manager'],
         'engagement.raise_review_notes' => ['engagement_partner', 'manager', 'eqr_reviewer', 'senior'],
+        // Coaching notes (Phase 15, ADR-056): developmental feedback, kept in the file, never blocking.
+        'engagement.write_coaching_notes' => ['engagement_partner', 'manager', 'senior'],
         'engagement.upload_documents' => ['engagement_partner', 'manager', 'senior', 'staff'],
         'engagement.archive_documents' => ['engagement_partner', 'manager'],
+        // Audira Reader (Phase 14): end someone else's Excel edit lock on a workbook.
+        'engagement.release_checkouts' => ['engagement_partner', 'manager'],
         // Trial balance, mapping and adjustments (Phase 3). Posting requires a reviewer-level role,
         // and the preparer of an adjustment can never post it (DB constraint).
         'engagement.import_trial_balance' => ['engagement_partner', 'manager', 'senior'],
@@ -342,5 +346,35 @@ return [
         'completion' => ['partner'],
         'audit_opinion' => ['partner'],
         'report_signoff' => ['partner'],
+    ],
+    /*
+    | Audira Reader — the Excel add-in (Phase 14, ADR-052..054). The add-in is an Office.js task pane
+    | served from this application; it signs in through a pairing approved in the browser (with MFA)
+    | and then calls /api/reader with a short-lived bearer token.
+    */
+    'reader' => [
+        'enabled' => (bool) env('AUDIRA_READER_ENABLED', true),
+        // Stable add-in ID used in the manifest. Change only if you ship a different add-in.
+        'addin_id' => env('AUDIRA_READER_ADDIN_ID', '6f1d6b0e-5a3c-4c8e-9a1f-2b7d3c4e5f60'),
+        'version' => '1.1.0.0',
+        'pairing_minutes' => 10,
+        'token_hours' => (int) env('AUDIRA_READER_TOKEN_HOURS', 12),
+        'checkout_hours' => (int) env('AUDIRA_READER_CHECKOUT_HOURS', 8),
+        // Only Open XML workbooks can be opened in Excel through Office.js (Excel.createWorkbook).
+        'extensions' => ['xlsx'],
+        // Hosts allowed to frame the task pane (Excel on the web). Desktop Excel does not frame it.
+        'frame_ancestors' => ['https://*.officeapps.live.com', 'https://*.office.com', 'https://*.office365.com', 'https://*.sharepoint.com', 'https://*.microsoft.com'],
+    ],
+
+    /*
+    | Working-paper sign-off hierarchy (Phase 15, ADR-055). Each engagement may override this in
+    | engagements.signoff_hierarchy (set by whoever manages the engagement team). Roles are
+    | engagement roles; EQR reviewers never sign working papers. One person may hold only one
+    | sign-off on a paper (preparer, reviewer and final reviewer are always different people).
+    */
+    'signoff_hierarchy' => [
+        'prepare' => ['engagement_partner', 'manager', 'senior', 'staff'],
+        'review' => ['engagement_partner', 'manager'],
+        'final_review' => ['engagement_partner'],
     ],
 ];

@@ -42,6 +42,36 @@
                 @endif
             </div>
         </div>
+        @if ($user->isFirmUser())
+            <div class="card lg:col-span-3 order-last">
+                <div class="card-header"><h2 class="card-title">Excel — Audira Reader</h2>
+                    <a href="{{ route('reader.install') }}" class="btn-secondary btn-sm">Install in Excel</a></div>
+                <div class="card-body">
+                    <p class="text-sm text-ink-600">Open, save and sign off working papers from Excel. Sessions end on their own after {{ config('audira.reader.token_hours') }} hours, and all of them end when you change your password.</p>
+                    @if ($readerSessions->isEmpty())
+                        <p class="mt-3 text-sm text-ink-500">No Excel sessions are signed in.</p>
+                    @else
+                        <table class="table mt-4">
+                            <thead><tr><th>Device</th><th>Signed in</th><th>Last used</th><th>Ends</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach ($readerSessions as $s)
+                                    <tr>
+                                        <td>{{ $s->device_label ?? 'Excel' }}</td>
+                                        <td>{{ local_time($s->created_at) }}</td>
+                                        <td>{{ $s->last_used_at ? local_time($s->last_used_at) : '—' }}</td>
+                                        <td>{{ local_time($s->expires_at) }}</td>
+                                        <td class="text-right">
+                                            <form method="POST" action="{{ route('reader.sessions.revoke', $s) }}">@csrf @method('DELETE')
+                                                <button class="btn-secondary btn-sm">Sign out</button></form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+                </div>
+            </div>
+        @endif
         <div class="card lg:col-span-2">
             <div class="card-header"><h2 class="card-title">Change password</h2></div>
             <form method="POST" action="{{ route('account.password') }}" class="card-body grid gap-5 sm:grid-cols-2">

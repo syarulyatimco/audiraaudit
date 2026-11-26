@@ -153,6 +153,20 @@ AI agents never read tables directly. They call **tools**, which are thin wrappe
 same module services the UI uses, executed inside the tenant + engagement scope of the run
 (see `docs/AI_AGENTS.md`).
 
+### Audira Reader (Excel add-in, Phase 14)
+```
+Excel (Windows / Mac / web)
+  └─ task pane  GET /reader/taskpane  (office.js from Microsoft CDN + public/reader/js)
+       ├─ sign-in: POST /api/reader/pairings → browser approves /reader/connect/{id} (auth+MFA) → POST /api/reader/token
+       └─ Bearer → /api/reader/*  (AuthenticateReader → tenant → policies → services)
+            engagements → working papers → documents (workbook copy stamped by WorkbookStamp)
+            checkout / versions → DocumentCheckoutService → DocumentService::addVersion → scan + sign-off invalidation
+            sign-off / review notes → WorkingPaperService
+```
+Ribbon: the AUDIRA tab's buttons (`ExecuteFunction`) run in the task-pane page through a shared runtime (`Office.actions.associate` in `public/reader/js/app.js`), so they use the same token and state as the panel; `Office.ribbon.requestUpdate` greys out buttons that don't apply (ADR-057).
+
+Code: `app/Http/Controllers/Api/Reader`, `app/Http/Controllers/Reader`, `app/Services/Reader`, `app/Support/Spreadsheets/WorkbookStamp.php`, `public/reader`, `resources/views/reader`, `routes/api.php`. Decisions: ADR-052–054.
+
 ## 5. Multi-tenancy (summary — detail in SECURITY.md)
 
 - Shared database, shared schema, `firm_id` on every tenant-owned row.

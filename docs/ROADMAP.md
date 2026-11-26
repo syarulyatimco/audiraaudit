@@ -18,6 +18,8 @@ critical defects from the previous one remain open.
 | 8 | Audit testing, evidence linking, findings, misstatement evaluation, adjustments + agents | ✅ Done (2026-11-20) |
 | 9 | Completion, quality review (EQR), FS preparation, audit reporting & sign-off + agents | ✅ Done (2026-11-21) |
 | 10 | Billing integration (payment gateway, invoices, tax), Monitoring agent, Superadmin analytics, break-glass support access, performance & pen-test hardening | ✅ Done (2026-11-22) — external pen test and go-live checklist pending (SECURITY.md) |
+| 15 | Final review level, return to preparer, per-engagement sign-off hierarchy, coaching notes (browser and Excel) | ✅ Built (2026-11-27) — PHPUnit run pending |
+| 14 | Audira Reader — Excel add-in: sign-in from Excel, open/check out/save workbooks as versions, edit locks, sign-off and review notes in Excel | ✅ Built (2026-11-26) — PHPUnit run and real-Excel acceptance pending |
 | 13 | General ledger import and TB reconciliation, drill-down, journal entry testing, ageing analysis, GL/ageing sampling populations | ✅ Done (2026-11-15) |
 | 12 | Management-prepared FS in the portal (tie-out, review, director approval), PDF output, programme ↔ risk-response links, AI step suggestions, industry request lists | ✅ Done (2026-11-14) |
 | 11 | Methodology libraries (AUDIRA template + firm copies), FSLI-routed Excel-style programme grids, .xlsx round trip, copy-as-link | ✅ Done (2026-11-14) |
@@ -209,6 +211,37 @@ critical defects from the previous one remain open.
 - Subsequent-receipts testing against post-year-end receipts is not automated (record it as a programme step).
 - Very large GLs (>200,000 rows) need a queued import; current limit is 200,000 rows per file.
 - Public holiday dates are entered by the team per test; AUDIRA does not ship a holiday calendar.
+
+## Phase 14 — Audira Reader, the Excel add-in (delivered 2026-11-26)
+- [x] Office.js task pane served by AUDIRA; manifest generated from `APP_URL`; install guide at `/reader/install` (ADR-052)
+- [x] Sign-in by browser-approved pairing with PKCE and MFA; 12-hour hashed bearer tokens; sessions listed and revocable on the account page; revoked on password change (ADR-053)
+- [x] Browse engagements → working papers → linked workbooks; open read-only or check out and edit in a new Excel window
+- [x] Save back as a new version (malware scan, sign-off invalidation, warning before save); "save and keep editing"; stale-version protection; edit locks with expiry and partner/manager force-release; lock shown on the document page (ADR-054)
+- [x] Save an unlinked workbook to AUDIRA as a new document, optionally linked to a working paper
+- [x] Preparer/reviewer sign-off and review notes (raise, respond, clear) from the pane, through `WorkingPaperService`
+- [x] Feature tests (`tests/Feature/Reader`), unit test for `WorkbookStamp`, Node tests for the pane helpers (`npm run test:js`)
+
+### Open from Phase 14
+- Run the PHPUnit suite on PostgreSQL (written but not executed in the build environment, which had no `vendor/`).
+- Manual acceptance in real Excel: Windows (Microsoft 365 and 2019), Mac, Excel on the web; centralised deployment from a Microsoft 365 tenant; very large workbooks (Office limits on `createWorkbook` / `getFileAsync`).
+- AppSource listing (Microsoft validation) if firms without Microsoft 365 admin rights must install it.
+- Possible next steps: open a workbook in the current window (`insertWorksheetsFromBase64`), push programme-grid rows into Excel, and Entra ID single sign-on as an alternative to pairing.
+
+## Phase 15 — Review levels and coaching (delivered 2026-11-27)
+- [x] Final review as a third sign-off level, hash-bound; three different people per paper (ADR-055)
+- [x] Per-engagement sign-off hierarchy set by the engagement partner/manager; logged
+- [x] Return to preparer with a reason (becomes a "Returned" review note)
+- [x] Coaching notes: team-visible, kept in the file (immutable by trigger), non-blocking, read receipts (ADR-056)
+- [x] Completion gate requires every paper final reviewed
+- [x] Same functions in Excel (Audira Reader) with matching API endpoints
+- [x] AUDIRA tab on Excel's ribbon with the sign-off, note and workbook buttons; greyed out when not applicable (ADR-057)
+- [x] Tests: `WorkingPapers/ReviewLevelsTest`, Reader API test, Node tests for the pane's sign-off logic
+
+### Open from Phase 15
+- Check the AUDIRA tab in real Excel (Windows, Mac, web) after re-uploading the 1.1 manifest; on Mac, buttons are not greyed out (no RibbonApi), so refusals come from the server.
+- Run PHPUnit on PostgreSQL (not executed in the build environment).
+- Very small firms (fewer than three people on an engagement) cannot complete under ADR-055 — confirm with the product owner whether an "allow the same person for review and final review" option is needed.
+- Possible next steps: named reviewer per paper (assignment), bulk sign-off from the working-paper list, coaching-note summary per staff member for appraisals.
 
 ### Open decisions for go-live
 - Payment gateway provider (FPX/card) and the platform's tax position (ADR-037).

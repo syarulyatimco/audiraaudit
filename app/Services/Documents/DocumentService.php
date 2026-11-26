@@ -48,6 +48,10 @@ class DocumentService
         if ($document->archived_at) {
             throw ValidationException::withMessages(['file' => 'Archived documents cannot receive new versions.']);
         }
+        // Someone is editing this workbook in Excel (ADR-054): don't let a browser upload overtake them.
+        if (! $isNew && ($lock = $document->openCheckout()) && $lock->user_id !== $actor->id) {
+            throw ValidationException::withMessages(['file' => "{$lock->user?->name} has this workbook checked out in Excel until {$lock->expires_at->format('j M Y H:i')}. Ask them to save or release it first."]);
+        }
 
         $disk = config('audira.documents.disk');
         $hash = hash_file('sha256', $file->getRealPath());
@@ -117,7 +121,7 @@ class DocumentService
     public function archive(Document $document, User $actor): void
     {
         EngagementGuard::assertEditable($document->engagement);
-        if ($document->workingPapers()->where('working_papers.status', WorkingPaperStatus::Reviewed->value)->exists()) {
+        if ($document->workingPapers()->whereIn('working_papers.status', [WorkingPaperStatus::Reviewed->value, WorkingPaperStatus::FinalReviewed->value])->exists()) {
             throw ValidationException::withMessages(['document' => 'This document is evidence on a reviewed working paper and cannot be archived.']);
         }
 

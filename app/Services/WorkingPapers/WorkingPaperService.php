@@ -7,6 +7,7 @@ use App\Enums\LibraryVersionStatus;
 use App\Enums\ReviewNoteStatus;
 use App\Enums\WorkingPaperSection;
 use App\Enums\WorkingPaperStatus;
+use App\Models\CoachingNote;
 use App\Models\Document;
 use App\Models\Engagement;
 use App\Models\LibraryParagraph;
@@ -29,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  */
 class WorkingPaperService
 {
-    public function __construct(private ActivityLogger $logger) {}
+    public function __construct(private ActivityLogger $logger, private SignoffHierarchy $hierarchy) {}
 
     /** @param array{reference: string, title: string, section: string, objective?: ?string} $data */
     public function create(Engagement $engagement, array $data, User $actor): WorkingPaper
@@ -93,7 +94,7 @@ class WorkingPaperService
     public function signAsPreparer(WorkingPaper $wp, User $actor): void
     {
         EngagementGuard::assertEditable($wp->engagement);
-        $this->assertEngagementPermission($actor, $wp, 'engagement.prepare_working_papers');
+        $this->assertLevel($actor, $wp, 'prepare');
 
         if ($wp->status !== WorkingPaperStatus::Draft) {
             throw ValidationException::withMessages(['signoff' => 'This working paper has already been prepared.']);
@@ -118,7 +119,7 @@ class WorkingPaperService
     public function signAsReviewer(WorkingPaper $wp, User $actor): void
     {
         EngagementGuard::assertEditable($wp->engagement);
-        $this->assertEngagementPermission($actor, $wp, 'engagement.review_working_papers');
+        $this->assertLevel($actor, $wp, 'review');
 
         if ($wp->status !== WorkingPaperStatus::Prepared) {
             throw ValidationException::withMessages(['signoff' => 'Only prepared working papers can be reviewed.']);
@@ -137,18 +138,78 @@ class WorkingPaperService
         });
     }
 
+    /** Third level (ADR-055): by someone in the engagement's final-review level, not the preparer or reviewer. */
+    public function signAsFinalReviewer(WorkingPaper $wp, User $actor): void
+    {
+        EngagementGuard::assertEditable($wp->engagement);
+        $this->assertLevel($actor, $wp, 'final_review');
+
+        if ($wp->status !== WorkingPaperStatus::Reviewed) {
+            throw ValidationException::withMessages(['signoff' => 'Only reviewed working papers can be final reviewed.']);
+        }
+        if (in_array($actor->id, [$wp->signerFor('preparer'), $wp->signerFor('reviewer')], true)) {
+            throw new AuthorizationException('The final review must be done by someone who did not prepare or review this working paper.');
+        }
+        if ($wp->openNotesCount() > 0) {
+            throw ValidationException::withMessages(['signoff' => 'Clear all review notes before the final review.']);
+        }
+
+        DB::transaction(function () use ($wp, $actor) {
+            $wp->signoffs()->create(['user_id' => $actor->id, 'role' => 'final_reviewer', 'content_hash' => $wp->content_hash, 'signed_at' => now()]);
+            $wp->forceFill(['status' => WorkingPaperStatus::FinalReviewed])->save();
+            $this->logger->log('wp.final_reviewed', "{$wp->reference} signed off as final reviewed", $wp, ['hash' => $wp->content_hash], $actor);
+        });
+    }
+
+    /**
+     * Send a paper back to its preparer (ADR-055). Every sign-off is withdrawn, the paper returns to
+     * draft, and the reason is recorded as an open review note that must be answered and cleared
+     * before the paper can be reviewed again.
+     */
+    public function returnToPreparer(WorkingPaper $wp, string $reason, User $actor): ReviewNote
+    {
+        EngagementGuard::assertEditable($wp->engagement);
+        if (! $this->hierarchy->isReviewerLevel($actor, $wp->engagement)) {
+            throw new AuthorizationException('Only a reviewer or final reviewer on this engagement can return a working paper.');
+        }
+        if ($wp->status === WorkingPaperStatus::Draft) {
+            throw ValidationException::withMessages(['return' => 'This working paper is still in draft.']);
+        }
+        if ($wp->signerFor('preparer') === $actor->id) {
+            throw new AuthorizationException('You prepared this working paper; edit it instead of returning it.');
+        }
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'Say what needs to be done before the paper is signed again.']);
+        }
+
+        return DB::transaction(function () use ($wp, $reason, $actor) {
+            $from = $wp->status;
+            $count = $wp->activeSignoffs()->update(['invalidated_at' => now(), 'invalidation_reason' => 'Returned to preparer']);
+            $wp->forceFill(['status' => WorkingPaperStatus::Draft])->save();
+            $note = $wp->reviewNotes()->create(['raised_by' => $actor->id, 'body' => $reason]);
+            $note->forceFill(['is_return' => true])->save();
+            $this->logger->log('wp.returned', "{$wp->reference} returned to preparer", $wp,
+                ['from' => $from->value, 'signoffs_withdrawn' => $count, 'note' => $note->uuid], $actor);
+
+            return $note;
+        });
+    }
+
     // --- Review notes -----------------------------------------------------------------------
 
     public function raiseNote(WorkingPaper $wp, string $body, User $actor): ReviewNote
     {
         EngagementGuard::assertEditable($wp->engagement);
-        $this->assertEngagementPermission($actor, $wp, 'engagement.raise_review_notes');
+        if (! $this->hierarchy->isReviewerLevel($actor, $wp->engagement)) {
+            $this->assertEngagementPermission($actor, $wp, 'engagement.raise_review_notes');
+        }
 
         return DB::transaction(function () use ($wp, $body, $actor) {
             $note = $wp->reviewNotes()->create(['raised_by' => $actor->id, 'body' => $body]);
-            // A note on a reviewed paper withdraws the review sign-off.
-            if ($wp->status === WorkingPaperStatus::Reviewed) {
-                $wp->activeSignoffs()->where('role', 'reviewer')->update(['invalidated_at' => now(), 'invalidation_reason' => 'Review note raised after review']);
+            // A note on a reviewed or final-reviewed paper withdraws the review sign-offs.
+            if (in_array($wp->status, [WorkingPaperStatus::Reviewed, WorkingPaperStatus::FinalReviewed], true)) {
+                $wp->activeSignoffs()->whereIn('role', ['reviewer', 'final_reviewer'])->update(['invalidated_at' => now(), 'invalidation_reason' => 'Review note raised after review']);
                 $wp->forceFill(['status' => WorkingPaperStatus::Prepared])->save();
             }
             $this->logger->log('wp.note_raised', "Review note raised on {$wp->reference}", $wp, ['note' => $note->uuid], $actor);
@@ -188,6 +249,52 @@ class WorkingPaperService
         DB::transaction(function () use ($note, $actor, $wp) {
             $note->forceFill(['status' => ReviewNoteStatus::Cleared, 'cleared_by' => $actor->id, 'cleared_at' => now()])->save();
             $this->logger->log('wp.note_cleared', "Review note on {$wp->reference} cleared", $wp, ['note' => $note->uuid], $actor);
+        });
+    }
+
+    // --- Coaching notes (ADR-056) --------------------------------------------------------------
+
+    /** Coaching notes are kept in the file and never change the paper's status or signed hash. */
+    public function addCoachingNote(WorkingPaper $wp, string $body, ?User $coachee, User $actor): CoachingNote
+    {
+        EngagementGuard::assertEditable($wp->engagement);
+        $this->assertEngagementPermission($actor, $wp, 'engagement.write_coaching_notes');
+        $body = trim($body);
+        if ($body === '') {
+            throw ValidationException::withMessages(['body' => 'Write the coaching note.']);
+        }
+        if ($coachee && $wp->engagement->roleOf($coachee) === null) {
+            throw ValidationException::withMessages(['coachee' => 'Coach someone on this engagement team.']);
+        }
+        if ($coachee && $coachee->id === $actor->id) {
+            throw ValidationException::withMessages(['coachee' => 'Coaching notes are for someone else on the team.']);
+        }
+
+        return DB::transaction(function () use ($wp, $body, $coachee, $actor) {
+            $note = $wp->coachingNotes()->create(['author_id' => $actor->id, 'coachee_id' => $coachee?->id, 'body' => $body]);
+            $this->logger->log('wp.coaching_note', "Coaching note on {$wp->reference}".($coachee ? " for {$coachee->name}" : ''), $wp, ['note' => $note->uuid], $actor);
+
+            return $note;
+        });
+    }
+
+    /** The coachee (or, for a note to the whole team, any team member other than the author) marks it read. */
+    public function acknowledgeCoachingNote(CoachingNote $note, User $actor): void
+    {
+        $wp = $note->workingPaper;
+        if ($wp->engagement->roleOf($actor) === null) {
+            throw new AuthorizationException('Only the engagement team can acknowledge coaching notes.');
+        }
+        if ($note->coachee_id !== null ? $note->coachee_id !== $actor->id : $note->author_id === $actor->id) {
+            throw new AuthorizationException('Only the person being coached can mark this note as read.');
+        }
+        if ($note->acknowledged_at) {
+            return;
+        }
+
+        DB::transaction(function () use ($note, $actor, $wp) {
+            $note->forceFill(['acknowledged_at' => now(), 'acknowledged_by' => $actor->id])->save();
+            $this->logger->log('wp.coaching_note_read', "Coaching note on {$wp->reference} read", $wp, ['note' => $note->uuid], $actor);
         });
     }
 
@@ -306,6 +413,14 @@ class WorkingPaperService
         }
 
         return hash('sha256', json_encode($parts, JSON_UNESCAPED_UNICODE));
+    }
+
+    private function assertLevel(User $actor, WorkingPaper $wp, string $level): void
+    {
+        if (! $this->hierarchy->allows($actor, $wp->engagement, $level)) {
+            $label = strtolower(SignoffHierarchy::LEVELS[$level]);
+            throw new AuthorizationException("Your role on this engagement cannot {$label} working papers. The sign-off hierarchy is set on the engagement page.");
+        }
     }
 
     private function assertEngagementPermission(User $actor, WorkingPaper $wp, string $permission): void

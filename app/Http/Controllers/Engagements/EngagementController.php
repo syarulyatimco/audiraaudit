@@ -98,6 +98,8 @@ class EngagementController extends Controller
             'healthRun' => $engagement->aiRuns()->where('agent', 'monitoring')->where('task', 'health_digest')->first(),
             'healthUnavailable' => app(\App\Ai\Runtime\AiOrchestrator::class)->unavailableReasons($engagement, 'monitoring'),
             'canManageTeam' => $user->can('manageTeam', $engagement) && ! $engagement->status->isLocked(),
+            'hierarchy' => app(\App\Services\WorkingPapers\SignoffHierarchy::class)->for($engagement),
+            'hierarchyIsCustom' => app(\App\Services\WorkingPapers\SignoffHierarchy::class)->isCustom($engagement),
             'canChangeStatus' => $user->can('changeStatus', $engagement) && ! $engagement->status->isLocked(),
             'canUpdate' => $user->can('update', $engagement) && ! $engagement->status->isLocked(),
             'myRole' => $engagement->roleOf($user),

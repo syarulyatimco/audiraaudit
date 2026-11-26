@@ -13,7 +13,15 @@ class AccountController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('account.edit', ['user' => $request->user()]);
+        $user = $request->user();
+
+        return view('account.edit', [
+            'user' => $user,
+            // Excel (Audira Reader) sessions: tenant-scoped through BelongsToFirm.
+            'readerSessions' => $user->isFirmUser()
+                ? \App\Models\ReaderToken::where('user_id', $user->id)->usable()->latest()->get()
+                : collect(),
+        ]);
     }
 
     public function updatePassword(Request $request, ActivityLogger $logger): RedirectResponse
@@ -27,6 +35,8 @@ class AccountController extends Controller
         $user->password = $request->input('password');
         $user->save();
         $logger->log('auth.password_changed', "{$user->name} changed their password", $user, [], $user, $user->firm_id);
+        // A password change ends every Excel session (ADR-053).
+        app(\App\Services\Reader\ReaderAuthService::class)->revokeAllFor($user, 'password_changed');
 
         return back()->with('status', 'Password updated.');
     }

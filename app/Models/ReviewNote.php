@@ -16,7 +16,7 @@ class ReviewNote extends Model
 
     protected function casts(): array
     {
-        return ['status' => ReviewNoteStatus::class, 'responded_at' => 'datetime', 'cleared_at' => 'datetime'];
+        return ['is_return' => 'boolean', 'status' => ReviewNoteStatus::class, 'responded_at' => 'datetime', 'cleared_at' => 'datetime'];
     }
 
     protected static function booted(): void

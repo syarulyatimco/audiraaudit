@@ -30,6 +30,7 @@ class WorkingPaperController extends Controller
         $stats = [
             'total' => $papers->count(),
             'reviewed' => $papers->where('status', WorkingPaperStatus::Reviewed)->count(),
+            'final_reviewed' => $papers->where('status', WorkingPaperStatus::FinalReviewed)->count(),
             'prepared' => $papers->where('status', WorkingPaperStatus::Prepared)->count(),
             'open_notes' => $papers->sum('open_notes_count'),
         ];
@@ -78,7 +79,7 @@ class WorkingPaperController extends Controller
         if ($workingPaper->isEntityUnderstanding()) {
             return redirect()->route('entity-understanding.show', $engagement);
         }
-        $workingPaper->load(['signoffs.user', 'reviewNotes.raiser', 'reviewNotes.responder', 'reviewNotes.clearer', 'documents.currentVersion', 'citations.paragraph.version.standard', 'creator']);
+        $workingPaper->load(['signoffs.user', 'activeSignoffs', 'reviewNotes.raiser', 'reviewNotes.responder', 'reviewNotes.clearer', 'coachingNotes.author', 'coachingNotes.coachee', 'coachingNotes.acknowledger', 'documents.currentVersion', 'citations.paragraph.version.standard', 'creator']);
 
         return view('working-papers.show', $this->viewData($request, $engagement, $workingPaper));
     }
@@ -105,13 +106,46 @@ class WorkingPaperController extends Controller
     public function signoff(Request $request, Engagement $engagement, WorkingPaper $workingPaper): RedirectResponse
     {
         Gate::authorize('view', $engagement);
-        $data = $request->validate(['role' => ['required', Rule::in(['preparer', 'reviewer'])]]);
+        $data = $request->validate(['role' => ['required', Rule::in(['preparer', 'reviewer', 'final_reviewer'])]]);
 
-        $data['role'] === 'preparer'
-            ? $this->service->signAsPreparer($workingPaper, $request->user())
-            : $this->service->signAsReviewer($workingPaper, $request->user());
+        match ($data['role']) {
+            'preparer' => $this->service->signAsPreparer($workingPaper, $request->user()),
+            'reviewer' => $this->service->signAsReviewer($workingPaper, $request->user()),
+            'final_reviewer' => $this->service->signAsFinalReviewer($workingPaper, $request->user()),
+        };
 
-        return back()->with('status', $data['role'] === 'preparer' ? 'Signed off as preparer.' : 'Signed off as reviewer.');
+        return back()->with('status', match ($data['role']) {
+            'preparer' => 'Marked as prepared.',
+            'reviewer' => 'Marked as reviewed.',
+            'final_reviewer' => 'Final review signed off.',
+        });
+    }
+
+    public function returnToPreparer(Request $request, Engagement $engagement, WorkingPaper $workingPaper): RedirectResponse
+    {
+        Gate::authorize('view', $engagement);
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:5000']])['reason'];
+        $this->service->returnToPreparer($workingPaper, $reason, $request->user());
+
+        return back()->with('status', 'Returned to the preparer. Your reason was added as a review note.');
+    }
+
+    public function addCoachingNote(Request $request, Engagement $engagement, WorkingPaper $workingPaper): RedirectResponse
+    {
+        Gate::authorize('view', $engagement);
+        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'coachee' => ['nullable', 'integer']]);
+        $coachee = isset($data['coachee']) ? $engagement->members()->where('user_id', $data['coachee'])->firstOrFail()->user : null;
+        $this->service->addCoachingNote($workingPaper, $data['body'], $coachee, $request->user());
+
+        return back()->with('status', 'Coaching note added.');
+    }
+
+    public function acknowledgeCoachingNote(Request $request, Engagement $engagement, WorkingPaper $workingPaper, \App\Models\CoachingNote $coachingNote): RedirectResponse
+    {
+        Gate::authorize('view', $engagement);
+        $this->service->acknowledgeCoachingNote($coachingNote, $request->user());
+
+        return back()->with('status', 'Coaching note marked as read.');
     }
 
     /** @return array<string, mixed> */
@@ -120,11 +154,17 @@ class WorkingPaperController extends Controller
         $u = $request->user();
         $locked = $engagement->status->isLocked();
 
+        $h = app(\App\Services\WorkingPapers\SignoffHierarchy::class);
+
         return [
             'canEdit' => ! $locked && Permissions::allowsOnEngagement($u, $engagement, 'engagement.edit_working_papers'),
-            'canPrepare' => ! $locked && Permissions::allowsOnEngagement($u, $engagement, 'engagement.prepare_working_papers'),
-            'canReview' => ! $locked && Permissions::allowsOnEngagement($u, $engagement, 'engagement.review_working_papers'),
-            'canRaiseNotes' => ! $locked && Permissions::allowsOnEngagement($u, $engagement, 'engagement.raise_review_notes'),
+            // Sign-off levels follow the engagement's hierarchy (ADR-055).
+            'canPrepare' => ! $locked && $h->allows($u, $engagement, 'prepare'),
+            'canReview' => ! $locked && $h->allows($u, $engagement, 'review'),
+            'canFinalReview' => ! $locked && $h->allows($u, $engagement, 'final_review'),
+            'canReturn' => ! $locked && $h->isReviewerLevel($u, $engagement),
+            'canCoach' => ! $locked && Permissions::allowsOnEngagement($u, $engagement, 'engagement.write_coaching_notes'),
+            'canRaiseNotes' => ! $locked && (Permissions::allowsOnEngagement($u, $engagement, 'engagement.raise_review_notes') || $h->isReviewerLevel($u, $engagement)),
         ];
     }
 
@@ -132,7 +172,7 @@ class WorkingPaperController extends Controller
     private function viewData(Request $request, Engagement $engagement, WorkingPaper $wp): array
     {
         return [
-            'engagement' => $engagement->load(['client', 'members']),
+            'engagement' => $engagement->load(['client', 'members.user']),
             'wp' => $wp,
             'linkable' => $engagement->documents()->active()->whereNotIn('id', $wp->documents->pluck('id'))->orderBy('title')->get(),
             ...self::permissionsFor($request, $engagement),

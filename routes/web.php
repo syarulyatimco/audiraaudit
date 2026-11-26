@@ -47,6 +47,11 @@ use App\Http\Controllers\TrialBalance\TrialBalanceController;
 use App\Http\Controllers\Users\UserController;
 use Illuminate\Support\Facades\Route;
 
+// ---- Audira Reader (Excel add-in, Phase 14) ----------------------------------------------------
+// The task pane shell and manifest are public static files with no data; everything else is the API.
+Route::get('/reader/taskpane', [\App\Http\Controllers\Reader\ReaderPageController::class, 'taskpane'])->name('reader.taskpane');
+Route::get('/reader/manifest.xml', [\App\Http\Controllers\Reader\ReaderPageController::class, 'manifest'])->name('reader.manifest');
+
 // ---- Guest ------------------------------------------------------------------------------------
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -71,11 +76,18 @@ Route::middleware(['auth', 'mfa:challenge'])->group(function () {
     Route::post('/account/mfa/enable', [MfaController::class, 'enable'])->middleware('throttle:mfa')->name('mfa.enable');
     Route::post('/account/mfa/recovery-codes', [MfaController::class, 'regenerate'])->name('mfa.recovery');
     Route::delete('/account/mfa', [MfaController::class, 'disable'])->name('mfa.disable');
+    Route::delete('/account/reader-sessions/{token}', [\App\Http\Controllers\Reader\ReaderPageController::class, 'revoke'])->name('reader.sessions.revoke');
 });
 
 // ---- Audit firm workspace ---------------------------------------------------------------------
 Route::middleware(['auth', 'mfa', 'firm.active'])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
+
+    // Audira Reader sign-in approval (password + MFA already enforced by this group) and install guide.
+    Route::get('/reader/install', [\App\Http\Controllers\Reader\ReaderPageController::class, 'install'])->name('reader.install');
+    Route::get('/reader/connect/{pairing}', [\App\Http\Controllers\Reader\ReaderPageController::class, 'connect'])->name('reader.connect');
+    Route::post('/reader/connect/{pairing}', [\App\Http\Controllers\Reader\ReaderPageController::class, 'decide'])->middleware('throttle:login')->name('reader.decide');
+    Route::get('/reader/connected', [\App\Http\Controllers\Reader\ReaderPageController::class, 'connected'])->name('reader.connected');
 
     Route::get('/firm', [FirmProfileController::class, 'edit'])->name('firm.edit');
     Route::put('/firm', [FirmProfileController::class, 'update'])->name('firm.update');
@@ -126,6 +138,7 @@ Route::middleware(['auth', 'mfa', 'firm.active'])->group(function () {
     Route::put('/engagements/{engagement}/status', [EngagementController::class, 'changeStatus'])->name('engagements.status');
     Route::post('/engagements/{engagement}/members', [EngagementTeamController::class, 'store'])->name('engagements.members.store');
     Route::delete('/engagements/{engagement}/members/{member}', [EngagementTeamController::class, 'destroy'])->scopeBindings()->name('engagements.members.destroy');
+    Route::put('/engagements/{engagement}/signoff-hierarchy', [EngagementTeamController::class, 'updateHierarchy'])->name('engagements.signoff-hierarchy');
     Route::put('/engagements/{engagement}/partner', [EngagementTeamController::class, 'replacePartner'])->name('engagements.partner');
 
     // Entity understanding, working papers, documents (Phase 2)
@@ -139,6 +152,9 @@ Route::middleware(['auth', 'mfa', 'firm.active'])->group(function () {
         Route::get('/working-papers/{workingPaper}', [WorkingPaperController::class, 'show'])->name('working-papers.show');
         Route::put('/working-papers/{workingPaper}', [WorkingPaperController::class, 'update'])->name('working-papers.update');
         Route::post('/working-papers/{workingPaper}/signoff', [WorkingPaperController::class, 'signoff'])->name('working-papers.signoff');
+        Route::post('/working-papers/{workingPaper}/return', [WorkingPaperController::class, 'returnToPreparer'])->name('working-papers.return');
+        Route::post('/working-papers/{workingPaper}/coaching-notes', [WorkingPaperController::class, 'addCoachingNote'])->name('working-papers.coaching.store');
+        Route::post('/working-papers/{workingPaper}/coaching-notes/{coachingNote}/read', [WorkingPaperController::class, 'acknowledgeCoachingNote'])->name('working-papers.coaching.read');
         Route::post('/working-papers/{workingPaper}/notes', [ReviewNoteController::class, 'store'])->name('working-papers.notes.store');
         Route::post('/working-papers/{workingPaper}/notes/{reviewNote}/respond', [ReviewNoteController::class, 'respond'])->name('working-papers.notes.respond');
         Route::post('/working-papers/{workingPaper}/notes/{reviewNote}/clear', [ReviewNoteController::class, 'clear'])->name('working-papers.notes.clear');
@@ -332,6 +348,7 @@ Route::middleware(['auth', 'mfa', 'firm.active'])->group(function () {
         Route::post('/documents/{document}/versions', [DocumentController::class, 'addVersion'])->middleware('throttle:uploads')->name('documents.versions.store');
         Route::get('/documents/{document}/versions/{version:uuid}/download', [DocumentController::class, 'download'])->name('documents.download');
         Route::post('/documents/{document}/archive', [DocumentController::class, 'archive'])->name('documents.archive');
+        Route::delete('/documents/{document}/checkout', [DocumentController::class, 'releaseCheckout'])->name('documents.checkout.release');
     });
 
     Route::post('/clients/{client}/portal', [ClientPortalController::class, 'invite'])->name('clients.portal.invite');

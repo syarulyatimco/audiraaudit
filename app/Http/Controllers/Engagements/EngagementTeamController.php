@@ -38,6 +38,22 @@ class EngagementTeamController extends Controller
         return back()->with('status', 'Team member removed.');
     }
 
+    /** Who may prepare, review and final-review working papers on this engagement (ADR-055). */
+    public function updateHierarchy(Request $request, Engagement $engagement, \App\Services\WorkingPapers\SignoffHierarchy $hierarchy): RedirectResponse
+    {
+        Gate::authorize('manageTeam', $engagement);
+        $roles = \App\Services\WorkingPapers\SignoffHierarchy::ROLES;
+        $data = $request->validate([
+            'hierarchy' => ['required', 'array'],
+            'hierarchy.prepare' => ['required', 'array'], 'hierarchy.prepare.*' => [Rule::in($roles)],
+            'hierarchy.review' => ['required', 'array'], 'hierarchy.review.*' => [Rule::in($roles)],
+            'hierarchy.final_review' => ['required', 'array'], 'hierarchy.final_review.*' => [Rule::in($roles)],
+        ], ['hierarchy.*.required' => 'Choose at least one role for each level.']);
+        $hierarchy->update($engagement, $data['hierarchy'], $request->user());
+
+        return back()->with('status', 'Sign-off hierarchy saved. It applies to sign-offs from now on.');
+    }
+
     public function replacePartner(Request $request, Engagement $engagement, EngagementService $service): RedirectResponse
     {
         Gate::authorize('manageTeam', $engagement);

@@ -63,6 +63,19 @@ class WorkingPaper extends Model
         return $this->hasMany(WpSignoff::class)->whereNull('invalidated_at');
     }
 
+    public function coachingNotes(): HasMany
+    {
+        return $this->hasMany(CoachingNote::class)->orderBy('created_at');
+    }
+
+    /** The person holding the active sign-off at a level (preparer / reviewer / final_reviewer). */
+    public function signerFor(string $role): ?int
+    {
+        $signoffs = $this->relationLoaded('activeSignoffs') ? $this->activeSignoffs : $this->activeSignoffs()->get();
+
+        return $signoffs->firstWhere('role', $role)?->user_id;
+    }
+
     public function reviewNotes(): HasMany
     {
         return $this->hasMany(ReviewNote::class)->orderBy('created_at');

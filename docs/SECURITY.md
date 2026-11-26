@@ -39,6 +39,7 @@
   6. Billing (`InvoiceService`: issuing, payments, daily billing run) and Superadmin invoice pages (Phase 10).
   7. `audira:monitor` lists active firms in system mode, then evaluates each firm inside `runForFirm` (Phase 10).
   8. The break-glass support view reads one firm's metadata inside `runForFirm` only while that firm's grant is active (Phase 10, ADR-039).
+  9. Audira Reader sign-in (`ReaderAuthService`): pairing create/approve/exchange and bearer-token lookup, before a tenant is known; the token's firm is then bound like a browser session (Phase 14, ADR-053).
 
 ### Layer 3: Authorisation
 - Firm roles: `firm_admin`, `partner`, `manager`, `senior`, `associate`. Platform: `superadmin`.
@@ -125,6 +126,17 @@ Approving an `audit_opinion` or `report_signoff` request requires the engagement
 ## Phase 13 — ledgers and listings
 - GL and ageing files are untrusted: same reader limits as the TB (zip-bomb and DOCTYPE guards, row limits: 200,000 GL rows, 20,000 ageing rows); activation reads the stored, malware-scanned document only; imported lines are immutable (triggers).
 - Journal entry search terms are bound parameters (keywords escaped for ILIKE); no user input is concatenated into SQL.
+
+## Phase 14 — Audira Reader (Excel add-in)
+- **Sign-in** (ADR-053): no passwords in Excel. Approval happens on an AUDIRA page behind `auth` + `mfa` + `firm.active`, after the user compares an 8-character code; the pane proves possession of its PKCE verifier to redeem the pairing. Pairings expire after 10 minutes and are single use; the verifier is checked before any status is revealed (no status oracle for a leaked pairing id). Rate limits: `reader-pairing` 10/min/IP, `reader-token` 40/min/IP, `reader` 240/min/user, uploads use `uploads`.
+- **Tokens**: random 48 characters, SHA-256 at rest, 12-hour lifetime, revocable per session, all revoked on password change; deactivation or firm suspension takes effect on the next request. Client portal users are refused.
+- **Tenancy**: `AuthenticateReader` binds the token's firm (PHP scope + RLS) before route-model binding; every API route re-runs the engagement policy and the services' own permission checks. New tables `reader_pairings`, `reader_tokens`, `document_checkouts` have RLS.
+- **Framing and CSP**: only `/reader/taskpane` may be framed, by Office hosts (`frame-ancestors` allow-list in `config/audira.php`); it and the dialog pages drop `X-Frame-Options` and use `COOP: unsafe-none` so Office can talk to them, and their CSP allows scripts only from `'self'` and `appsforoffice.microsoft.com` — no `'unsafe-eval'` or inline script. The pane escapes all server text before rendering.
+- **Files**: uploads from Excel pass the same extension, content-sniffing, size and malware-scan rules as browser uploads. The copy sent to Excel is stamped with ids only (no secrets); stored evidence is never modified and its SHA-256 is verified before a copy is made. Stamping parses package XML with `LIBXML_NONET` and refuses DOCTYPE/ENTITY declarations.
+
+## Phase 15 — review levels and coaching notes
+- Sign-off levels are authorised by the engagement's hierarchy and segregation is enforced in `WorkingPaperService` (three different people), in the browser and the Excel API alike. Only `manageTeam` users change the hierarchy; every change is logged with before/after.
+- Coaching notes are tenant-scoped (RLS), visible only to the engagement team, and protected against edit/delete by a database trigger.
 
 ## Phase 10 hardening
 - **Headers** (`SecurityHeaders` middleware): CSP `default-src 'self'` with `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`, `base-uri 'self'`; `X-Frame-Options: DENY`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; restrictive `Permissions-Policy`; `Cross-Origin-Opener-Policy: same-origin`; HSTS on HTTPS; `Cache-Control: no-store, private` for authenticated responses.

@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.5.0] — 2026-11-27 — Phase 15 (Final review, returning papers, sign-off hierarchy, coaching notes)
+
+### Added
+- **AUDIRA tab on Excel's ribbon** (Audira Reader manifest 1.1.0.0): Mark prepared, Mark reviewed, Final review, Return to preparer, Review note, Coaching note, Save to AUDIRA, Release lock, Open panel, Sign in / out. Buttons act on the working paper linked to the open workbook and are greyed out when they don't apply to you (Excel for Windows and the web). Older Excel keeps the single Home-tab button. Re-upload the manifest to get the tab.
+- **Final review**: working papers now go Draft → Prepared → Reviewed → **Final reviewed**, by three different people. Buttons "Mark as prepared", "Mark as reviewed" and "Sign final review" on the working paper page and in Excel (Audira Reader).
+- **Sign-off hierarchy per engagement** (engagement page › Working-paper sign-off): the engagement partner or manager chooses which roles may prepare, review and final review. Default: review by manager or partner, final review by the engagement partner.
+- **Return to preparer** with a reason: withdraws all sign-offs, returns the paper to draft and adds the reason as a review note marked "Returned".
+- **Coaching notes** on working papers (browser and Excel): for one team member or the whole team, kept in the file, can't be edited or deleted, don't block sign-off; the coachee marks them read.
+
+### Changed
+- Completion approval now requires every working paper to be **final reviewed** (was: reviewed).
+- A review note raised after review or final review withdraws both review sign-offs.
+- Documents linked to a reviewed or final-reviewed paper cannot be archived.
+- Audira Reader asks for save confirmation inside the panel (Office add-ins don't support browser pop-ups).
+
+## [1.4.0] — 2026-11-26 — Phase 14 (Audira Reader, the Excel add-in)
+
+### Added
+- **Audira Reader** — an Excel add-in (Windows, Mac, Excel on the web) served by AUDIRA: manifest download and install guide at **Account & security › Excel — Audira Reader** (`/reader/install`).
+- **Sign-in from Excel** by approving a code in the browser (with two-factor authentication); 12-hour sessions, listed and signable-out on the account page and ended by a password change.
+- In Excel: browse engagements and working papers, open linked workbooks read-only, or **Edit** (checks the workbook out) and **Save to AUDIRA** as a new version — scanned for malware, with a warning listing the sign-offs that will need redoing; "Save and keep editing"; release without saving.
+- Save any open workbook to AUDIRA as a new document, optionally linked to a working paper.
+- Sign off as preparer/reviewer and raise, respond to and clear review notes from the Excel pane.
+- Document page shows who is editing a workbook in Excel; partners/managers can release the lock.
+- Stateless JSON API `/api/reader/*`.
+
+### Changed
+- A browser upload of a new version is refused while someone else has the workbook checked out in Excel.
+- New engagement permission `engagement.release_checkouts` (engagement partner, manager).
+
 ## [1.3.1] — 2026-11-15 — Shared editing of management's financial statements
 
 ### Added

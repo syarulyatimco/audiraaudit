@@ -61,6 +61,25 @@ vendor/bin/phpunit             # or: composer test
 | Ageing | `Ledger/AgeingTest` | permissions, header and bucket-age detection, total row skipped, analysis by age, reconciliation to TR, over-90, credit balances, top customers, immutable lines, bucket/total mismatch error, discard, sampling population of positive balances |
 | Platform | `Admin/SuperadminTest` | admin area isolation both ways, plan editing with price snapshots, plan change, suspend/restore, billing minimum & free client users, superadmin CLI |
 
+### Phase 14 — Audira Reader
+| Area | Suite | Covers |
+|---|---|---|
+| Sign-in | `Reader/ReaderAuthTest` | full pairing flow, wrong verifier, single use, hashed storage, denied/expired pairings, input validation, approval behind login + MFA, revoked/expired/deactivated tokens, account-page revoke (own only), password change revokes, portal users refused, RLS on tokens, task pane CSP/framing, manifest XML |
+| Workbooks | `Reader/ReaderWorkbookTest` | membership/tenant scoping, engagement view, stamped copy + evidence unchanged + logged, non-xlsx refused, checkout conflicts, browser upload blocked by a lock, save → new version + sign-offs invalidated + lock released, stale base refused, keep-checked-out re-base, expired locks, force release by manager only, EQR read-only, locked engagement, new workbook linked to a paper, disguised file rejected, sign-off segregation and review notes |
+| Stamp | `Unit/WorkbookStampTest` | properties written/overwritten, XML escaping, non-packages and DOCTYPE/XXE parts left untouched |
+| Pane helpers | `tests/js/reader-lib.test.js` (`npm run test:js`) | PKCE (RFC 7636 vector), base64 of large buffers, slice joining, HTML escaping, section ordering, error messages, workbook state machine, sign-off warnings, file names |
+
+Status 2026-11-26: Node tests (9) and the `WorkbookStamp` cases pass; the PHPUnit feature suites were written without a `vendor/` directory and must be run with `vendor/bin/phpunit --filter Reader` before release. Real-Excel checks are manual (ROADMAP Phase 14).
+
+### Phase 15 — review levels and coaching
+| Area | Suite | Covers |
+|---|---|---|
+| Review levels | `WorkingPapers/ReviewLevelsTest` | three levels by three people, reviewer ≠ final reviewer, content change resets all, hierarchy changes (who may, validation, logging) and their effect on each level, return to preparer (who may, reason required, note flagged, re-review blocked until cleared), note after final review, completion gate, coaching notes (who may write, non-blocking, hash unchanged, team-visible, coachee-only read receipt, DB refuses edit/delete, coachee must be on the team) |
+| Excel | `Reader/ReaderWorkbookTest::test_final_review_return_and_coaching_from_excel` | the same flow through `/api/reader` |
+| Pane logic | `tests/js/reader-lib.test.js` | sign-off buttons per status and segregation, sign-off ladder |
+| Ribbon | `tests/js/reader-lib.test.js` (`ribbonEnabled`, `ribbonUpdate`); `Reader/ReaderAuthTest::test_taskpane_and_manifest_are_served_for_office` | which buttons are active per role/status/workbook state; manifest has the custom tab and shared runtime, every ribbon function is registered in `app.js`, every control has an enable rule, icons exist |
+| Fixture change | `Completion/CompletionTest` | papers are now final reviewed by the partner before completion |
+
 ## Checklist for every new module
 1. Tenant table added to an RLS migration + an isolation test (foreign ID → 404).
 2. Policy tests for each role, including "engagement member vs non-member".

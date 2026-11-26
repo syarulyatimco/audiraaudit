@@ -13,6 +13,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureMfa::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureFirmIsActive::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, RunAsPlatformSystem::class);
+        $middleware->prependToPriorityList(SubstituteBindings::class, \App\Http\Middleware\AuthenticateReader::class);
+        $middleware->api(append: [\App\Http\Middleware\SecurityHeaders::class]);
 
         $middleware->alias([
             'firm.active' => EnsureFirmIsActive::class,
@@ -32,11 +35,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'superadmin' => EnsureSuperadmin::class,
             'platform.system' => RunAsPlatformSystem::class,
             'portal' => \App\Http\Middleware\EnsurePortalUser::class,
+            'reader.auth' => \App\Http\Middleware\AuthenticateReader::class,
         ]);
 
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn ($request) => $request->user()?->isSuperadmin() ? '/admin' : ($request->user()?->isClientUser() ? '/portal' : '/'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // The Excel add-in API always speaks JSON, whatever Accept header Office sends.
+        $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
+        $exceptions->render(fn (\App\Services\Reader\CheckoutConflict $e) => response()->json(
+            ['error' => $e->reason, 'message' => $e->getMessage(), ...$e->context], 409));
     })->create();

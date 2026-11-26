@@ -3,7 +3,8 @@
     "type": "commonjs",
     "scripts": {
         "build": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify && cp resources/js/app.js public/js/app.js && cp node_modules/alpinejs/dist/cdn.min.js public/js/alpine.min.js",
-        "dev": "tailwindcss -i resources/css/app.css -o public/css/app.css --watch"
+        "dev": "tailwindcss -i resources/css/app.css -o public/css/app.css --watch",
+        "test:js": "node --test tests/js/*.test.js"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.9",

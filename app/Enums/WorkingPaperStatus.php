@@ -9,6 +9,7 @@ enum WorkingPaperStatus: string
     case Draft = 'draft';
     case Prepared = 'prepared';
     case Reviewed = 'reviewed';
+    case FinalReviewed = 'final_reviewed';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum WorkingPaperStatus: string
             self::Draft => 'Draft',
             self::Prepared => 'Prepared',
             self::Reviewed => 'Reviewed',
+            self::FinalReviewed => 'Final reviewed',
         };
     }
 }

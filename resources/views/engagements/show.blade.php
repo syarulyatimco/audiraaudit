@@ -82,6 +82,50 @@
                 </table>
             </div>
 
+            {{-- Working-paper sign-off hierarchy (Phase 15, ADR-055) --}}
+            <div class="card" x-data="{ editing: false }">
+                <div class="card-header">
+                    <div><h2 class="card-title">Working-paper sign-off</h2>
+                        <p class="text-xs text-ink-500">Who can mark papers prepared, reviewed and final reviewed. {{ $hierarchyIsCustom ? 'Set for this engagement.' : 'Firm default.' }}</p></div>
+                    @if ($canManageTeam)<button type="button" class="btn-secondary btn-sm" @click="editing = ! editing" x-text="editing ? 'Cancel' : 'Change'">Change</button>@endif
+                </div>
+                <div class="card-body" x-show="! editing">
+                    <ol class="grid gap-3 sm:grid-cols-3">
+                        @foreach (\App\Services\WorkingPapers\SignoffHierarchy::LEVELS as $level => $label)
+                            <li class="rounded-md border border-navy-100 px-4 py-3">
+                                <div class="text-2xs font-semibold uppercase tracking-wide text-ink-500">{{ $loop->iteration }}. {{ $label }}</div>
+                                <div class="mt-1 text-sm text-navy-900">{{ \App\Services\WorkingPapers\SignoffHierarchy::label($hierarchy[$level]) }}</div>
+                            </li>
+                        @endforeach
+                    </ol>
+                    <p class="mt-3 text-xs text-ink-500">Each paper needs three different people. Every paper must be final reviewed before completion.</p>
+                </div>
+                @if ($canManageTeam)
+                    <form method="POST" action="{{ route('engagements.signoff-hierarchy', $engagement) }}" class="card-body space-y-4" x-show="editing" x-cloak>
+                        @csrf @method('PUT')
+                        <div class="overflow-x-auto">
+                            <table class="table">
+                                <thead><tr><th>Engagement role</th>@foreach (\App\Services\WorkingPapers\SignoffHierarchy::LEVELS as $label)<th class="text-center">{{ $label }}</th>@endforeach</tr></thead>
+                                <tbody>
+                                @foreach (\App\Services\WorkingPapers\SignoffHierarchy::ROLES as $role)
+                                    <tr>
+                                        <td>{{ \App\Enums\EngagementRole::from($role)->label() }}</td>
+                                        @foreach (array_keys(\App\Services\WorkingPapers\SignoffHierarchy::LEVELS) as $level)
+                                            <td class="text-center"><input type="checkbox" class="checkbox" name="hierarchy[{{ $level }}][]" value="{{ $role }}" aria-label="{{ \App\Enums\EngagementRole::from($role)->label() }} — {{ $level }}" @checked(in_array($role, old("hierarchy.$level", $hierarchy[$level]), true))></td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @error('hierarchy')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
+                        @foreach (array_keys(\App\Services\WorkingPapers\SignoffHierarchy::LEVELS) as $level)@error("hierarchy.$level")<p class="text-sm text-red-700">{{ $message }}</p>@enderror @endforeach
+                        <p class="text-xs text-ink-500">Changes apply to sign-offs made from now on; existing sign-offs stay. The change is recorded in the activity log.</p>
+                        <button class="btn-primary">Save sign-off hierarchy</button>
+                    </form>
+                @endif
+            </div>
+
             <div class="card">
                 <div class="card-header"><h2 class="card-title">Audit workflow</h2><span class="text-xs text-ink-500">Modules unlock as they are released</span></div>
                 <div class="grid gap-px overflow-hidden rounded-b-lg bg-navy-50 sm:grid-cols-2">

@@ -72,7 +72,11 @@ Legend: 🤖 AI may draft/recommend · 👤 human performs · ✅ human approval
 *Implemented (Phase 7):* Client requests tab and the client portal; AI drafts and extractions always need a person (ADR-030).
 
 ## Stage 10 — Testing, evidence, findings, adjustments (Phase 8) — *ISA 500, ISA 450*
-1. Each procedure opens a fieldwork working paper (F1, F2…) where work performed and conclusions are documented, evidence documents linked and preparer/reviewer sign-offs recorded. *(implemented)*
+1. Each procedure opens a fieldwork working paper (F1, F2…) where work performed and conclusions are documented, evidence documents linked and sign-offs recorded. *(implemented)*
+   - **Three sign-off levels on every paper** (Phase 15, ADR-055): 👤 *Prepared* → 👤 *Reviewed* → 👤 *Final reviewed*, by three different people. Which engagement roles may sign each level is set per engagement by whoever manages the team (default: prepare — partner, manager, senior, staff; review — partner, manager; final review — engagement partner).
+   - A reviewer or final reviewer can **return a paper to the preparer** with a reason: all sign-offs are withdrawn, the paper goes back to draft and the reason becomes a review note that must be answered and cleared before review.
+   - **Coaching notes** (ADR-056): developmental feedback from partners, managers and seniors to a team member or the whole team; visible to the team, kept in the audit file, never edited or deleted, and they do not block sign-off. The coachee marks them read.
+   - All of this is also available in Excel through Audira Reader (Phase 14).
 2. Sample results record the evidence document per item. 🤖 The Testing & Evidence agent drafts results that quote the evidence; 👤 the tester accepts each one and becomes tester of record. *(implemented)*
 3. Evaluated monetary samples record a **factual** finding (exceptions) and a **projected** finding (remainder of the projection). Other misstatements (incl. **judgemental**), control deficiencies (deficiency / significant deficiency) and other matters are recorded manually or 🤖 drafted by the Findings agent. ✅ **Significant findings approval** (engagement partner). *(implemented)*
 4. Management's response per misstatement: corrected (linked to a posted adjustment) or uncorrected (reason required). The **Summary of Audit Differences** lists accumulated misstatements (above clearly trivial) by FSLI and class against overall/specific and performance materiality. *(implemented)*
@@ -82,7 +86,7 @@ Legend: 🤖 AI may draft/recommend · 👤 human performs · ✅ human approval
 1. Completion checklist (12 ISA-topic prompts: subsequent events, going concern, representations, misstatements, communications, related parties, laws and regulations, litigation, estimates, overall review, disclosures, independence). 🤖 Completion agent drafts responses; 👤 the team marks each done or not applicable with a response. *(implemented)*
 2. Final conclusions (misstatements, going concern, overall) → ✅ **final audit conclusions** (engagement partner; gates: checklist answered, management responses recorded, significant findings approved, no other pending approvals). *(implemented)*
 3. Engagement quality review by the assigned EQR reviewer, after conclusions are approved. 🤖 Quality Review agent drafts review notes; 👤 a reviewer raises them. *(implemented)*
-4. ✅ **Completion approval** (gates: conclusions approved, all working papers reviewed, review notes cleared, procedures completed, samples evaluated, TB balanced and mapped, EQR done if assigned). *(implemented)*
+4. ✅ **Completion approval** (gates: conclusions approved, all working papers final reviewed, review notes cleared, procedures completed, samples evaluated, TB balanced and mapped, EQR done if assigned). *(implemented)*
 
 ## Stage 12 — FS preparation & reporting (Phase 9) — *ISA 700 series; Companies Act 2016*
 1. Primary statements (SOFP, SOPL) from the adjusted TB and FSLI mapping, with prior year and checks; notes and framework-specific formats prepared by the team. *(implemented — ADR-036)*

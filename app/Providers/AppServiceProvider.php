@@ -94,5 +94,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?? $request->ip()));
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?? $request->ip()));
         RateLimiter::for('registration', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
+        // Audira Reader (Excel add-in): pairing creation, token polling (every 3 s) and API calls.
+        RateLimiter::for('reader-pairing', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('reader-token', fn (Request $request) => Limit::perMinute(40)->by($request->ip()));
+        RateLimiter::for('reader', fn (Request $request) => Limit::perMinute(240)->by($request->user()?->id ?? $request->ip()));
     }
 }
