@@ -15,6 +15,12 @@
 - Documents linked to a reviewed or final-reviewed paper cannot be archived.
 - Audira Reader asks for save confirmation inside the panel (Office add-ins don't support browser pop-ups).
 
+### Fixed
+- Audira Reader: the panel no longer fails to redraw right after a successful sign-in (it rendered the pairing screen after the pairing was cleared).
+
+### Demo
+- `demo/reader`: a static demo build of Audira Reader (sample data in the browser, marked DEMO) for trying the add-in in Excel before AUDIRA is deployed; published from the `gh-pages` branch.
+
 ## [1.4.0] — 2026-11-26 — Phase 14 (Audira Reader, the Excel add-in)
 
 ### Added

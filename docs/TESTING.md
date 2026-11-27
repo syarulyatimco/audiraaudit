@@ -78,6 +78,7 @@ Status 2026-11-26: Node tests (9) and the `WorkbookStamp` cases pass; the PHPUni
 | Excel | `Reader/ReaderWorkbookTest::test_final_review_return_and_coaching_from_excel` | the same flow through `/api/reader` |
 | Pane logic | `tests/js/reader-lib.test.js` | sign-off buttons per status and segregation, sign-off ladder |
 | Ribbon | `tests/js/reader-lib.test.js` (`ribbonEnabled`, `ribbonUpdate`); `Reader/ReaderAuthTest::test_taskpane_and_manifest_are_served_for_office` | which buttons are active per role/status/workbook state; manifest has the custom tab and shared runtime, every ribbon function is registered in `app.js`, every control has an enable rule, icons exist |
+| Demo build | `demo/reader` checked end to end in headless Chrome (sign in by role, review, coaching note, final review, return, workbook download) | the demo backend mirrors the server's sign-off rules |
 | Fixture change | `Completion/CompletionTest` | papers are now final reviewed by the partner before completion |
 
 ## Checklist for every new module

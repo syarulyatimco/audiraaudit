@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Audira Reader demo — sign in</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+<main id="app">
+    <header class="bar"><div class="brand"><span class="mark">A</span><span>AUDIRA <em>Reader</em></span></div></header>
+    <section class="pad center">
+        <h1>Demo sign-in</h1>
+        <p class="muted">In the real AUDIRA you sign in with your password and two-factor code here. In the demo, pick who you want to be to try each sign-off level.</p>
+        <div class="code">DEMO-2026</div>
+        <div class="stack" id="roles">
+            <button class="btn btn-primary btn-block" data-role="staff">Aisyah Rahman — Staff (prepares)</button>
+            <button class="btn btn-primary btn-block" data-role="manager">Mei Ling Tan — Manager (reviews)</button>
+            <button class="btn btn-primary btn-block" data-role="partner">Farid Hassan — Partner (final review)</button>
+        </div>
+        <p class="muted small" id="done" hidden>Signed in. Go back to Excel — you can close this window.</p>
+    </section>
+</main>
+<script src="js/connect.js"></script>
+</body>
+</html>

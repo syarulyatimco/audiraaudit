@@ -206,6 +206,7 @@
             saveToken(res.token);
             state.user = res.user;
             state.pairing = null;
+            state.view = 'loading'; // the pairing screen needs state.pairing, which is gone now
             flash('ok', 'Signed in as ' + res.user.name + '.');
             await home();
         } catch (err) {

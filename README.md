@@ -67,6 +67,8 @@ AUDIRA serves its own Excel add-in. With `APP_URL` set to the public HTTPS addre
 2. Upload it in the Microsoft 365 admin centre (Integrated apps → Upload custom apps → Office Add-in), or sideload it in Excel for testing.
 3. In Excel: open the **AUDIRA** tab (or **Home → Audira Reader** on older Excel) → **Sign in / out**, and approve the code in the browser.
 
+**Demo without a server:** `python3 demo/reader/build.py https://<user>.github.io/<repo>` builds a static demo of the add-in (real pane and ribbon, sample data held in the browser, clearly marked DEMO) into `demo/reader/dist`, ready for GitHub Pages; the `gh-pages` branch holds the published build. Never deploy the demo into AUDIRA.
+
 Upgrading from manifest 1.0.0.0: re-upload the manifest (now 1.1.0.0) to get the AUDIRA ribbon tab.
 
 Excel add-ins require HTTPS; for local testing serve AUDIRA over HTTPS (e.g. a trusted local certificate or a tunnel) and set `APP_URL` accordingly. Settings: `AUDIRA_READER_ENABLED`, `AUDIRA_READER_TOKEN_HOURS`, `AUDIRA_READER_CHECKOUT_HOURS`, `AUDIRA_READER_ADDIN_ID` (see ADR-052–054).
