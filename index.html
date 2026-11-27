@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audira Reader for Excel — demo</title>
+    <link rel="icon" href="reader/icons/icon-32.png">
+    <style>
+        :root { --navy: #0b1f3a; --teal: #0f8b8d; --ink: #14202e; --muted: #4a5868; --line: #e2e7ee; --bg: #f6f8fb; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font: 15px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+        header { background: var(--navy); color: #fff; padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+        header img { width: 32px; height: 32px; }
+        header strong { font-size: 18px; letter-spacing: .02em; }
+        header em { font-style: normal; color: #9fd8d9; font-weight: 400; }
+        main { max-width: 860px; margin: 0 auto; padding: 28px 24px 60px; }
+        .notice { background: #fff5e0; border: 1px solid #f0d9a8; color: #7a4700; border-radius: 8px; padding: 12px 16px; }
+        .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; margin-top: 20px; }
+        h1 { color: var(--navy); font-size: 26px; margin: 0 0 6px; }
+        h2 { color: var(--navy); font-size: 18px; margin: 0 0 8px; }
+        .btn { display: inline-block; background: var(--teal); color: #fff; text-decoration: none; font-weight: 600; padding: 10px 18px; border-radius: 6px; }
+        .btn:hover { background: #0b6f71; }
+        ol { padding-left: 22px; } li { margin: 6px 0; }
+        code { background: #eef2f8; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+        .muted { color: var(--muted); font-size: 14px; }
+        .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    </style>
+</head>
+<body>
+<header><img src="reader/icons/icon-64.png" alt=""><strong>AUDIRA <em>Reader for Excel</em></strong></header>
+<main>
+    <h1>Try Audira Reader in your Excel</h1>
+    <p class="notice"><strong>Demo version.</strong> It uses sample data stored in your browser only and is not connected to AUDIRA. Nothing you do here is saved to a real audit file. When AUDIRA is online, your firm installs the real add-in from AUDIRA instead.</p>
+
+    <div class="card">
+        <h2>1. Download the add-in file</h2>
+        <p><a class="btn" href="https://syarulyatimco.github.io/audiraaudit/audira-reader-demo-manifest.xml" download="audira-reader-demo-manifest.xml">Download audira-reader-demo-manifest.xml</a></p>
+        <p class="muted">If your browser shows the XML instead of downloading it, right-click the button and choose “Save link as…”.</p>
+    </div>
+
+    <div class="card">
+        <h2>2. Add it to Excel</h2>
+        <div class="grid">
+            <div>
+                <h3>Excel on the web (quickest)</h3>
+                <ol>
+                    <li>Open Excel at <a href="https://www.office.com/launch/excel">office.com</a> and create a blank workbook.</li>
+                    <li><strong>Home → Add-ins → More Add-ins</strong> (on some versions <strong>Insert → Add-ins</strong>).</li>
+                    <li>Choose <strong>Upload My Add-in</strong> (under <em>My Add-ins</em> / <em>Manage My Add-ins</em>), browse to the downloaded file and click <strong>Upload</strong>.</li>
+                </ol>
+            </div>
+            <div>
+                <h3>Excel for Windows</h3>
+                <ol>
+                    <li>Put the file in a folder and share it (right-click → Properties → Sharing → Share). Note the network path, e.g. <code>\\YOUR-PC\addins</code>.</li>
+                    <li>In Excel: <strong>File → Options → Trust Center → Trust Center Settings → Trusted Add-in Catalogs</strong>, paste the path, <strong>Add catalog</strong>, tick <strong>Show in Menu</strong>, OK, and restart Excel.</li>
+                    <li><strong>Home → Add-ins → More Add-ins → Shared Folder</strong> → Audira Reader (Demo) → Add.</li>
+                </ol>
+                <p class="muted">Microsoft 365 Excel may also offer <strong>Upload My Add-in</strong> under My Add-ins — use it if you see it.</p>
+            </div>
+            <div>
+                <h3>Excel for Mac</h3>
+                <ol>
+                    <li>In Finder press <strong>Cmd+Shift+G</strong> and go to <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> (create the <code>wef</code> folder if it is missing).</li>
+                    <li>Copy the downloaded file there and restart Excel.</li>
+                    <li><strong>Home → Add-ins</strong> → Audira Reader (Demo).</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>3. Try it</h2>
+        <ol>
+            <li>Open the <strong>AUDIRA</strong> tab on the ribbon (older Excel: <strong>Home → Audira Reader</strong>) and click <strong>Sign in / out</strong>, then <strong>Sign in to AUDIRA</strong>.</li>
+            <li>Pick who you want to be: <strong>Aisyah (Staff)</strong> prepares, <strong>Mei Ling (Manager)</strong> reviews, <strong>Farid (Partner)</strong> does the final review.</li>
+            <li>Open the engagement, open <strong>F2 Trade receivables</strong>, and try <strong>Mark reviewed</strong>, <strong>Return to preparer</strong>, review notes and coaching notes. Sign out and in as someone else to see the next step.</li>
+            <li>Click <strong>Edit</strong> on a workbook: it opens in a new Excel window. Make a change, then use <strong>Save to AUDIRA</strong> on the ribbon or in the panel.</li>
+            <li>Use <strong>Reset demo</strong> at the top of the panel to start again.</li>
+        </ol>
+    </div>
+</main>
+</body>
+</html>
